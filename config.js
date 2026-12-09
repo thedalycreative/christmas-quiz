@@ -5,7 +5,7 @@ window.QUIZ_CONFIG = {
   supabaseKey: "sb_publishable_iB1KJjbVw2flVNH3wpNaqQ_U1fHMW1t",
   youtubeId: "bE9T0ocxTvU",
   channelPrefix: "xmas-quiz-",
-  podiumEvery: 10, // show the podium after every 10th question
+  podiumEvery: 5, // show the podium after every 5th question
 };
 
 // Avatars players can pick when they join.

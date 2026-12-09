@@ -14,7 +14,9 @@
   <div id="yt"></div>
   <div class="home-bar">
     <button class="btn ghost" id="soundBtn">🔊 Sound on</button>
-    <button class="btn" id="startBtn" autofocus>🎄 Start the Quiz</button>
+    <button class="btn quizBtn" data-quiz="0" autofocus>🎄 Quiz 1</button>
+    <button class="btn quizBtn" data-quiz="1">⛄ Quiz 2</button>
+    <button class="btn quizBtn" data-quiz="2">🎁 Quiz 3</button>
   </div>
 </section>
 
@@ -23,7 +25,7 @@
   <div class="lobby-grid">
     <div class="qr" id="qr"></div>
     <div>
-      <h1 class="lobby-title">Christmas Quiz!</h1>
+      <h1 class="lobby-title" id="lobbyTitle">Christmas Quiz!</h1>
       <div class="join-url">Scan the code, or go to <b id="joinUrl"></b></div>
       <div class="join-url">Game code: <span class="code" id="roomCode"></span></div>
       <div class="players" id="lobbyPlayers"></div>
@@ -77,7 +79,8 @@
 <script src="snow.js"></script>
 <script>
 (() => {
-  const CFG = window.QUIZ_CONFIG, Q = window.QUESTIONS, LIMIT = window.TIME_LIMIT;
+  const CFG = window.QUIZ_CONFIG, LIMIT = window.TIME_LIMIT;
+  let Q = [], quizNo = 1;
   const AVATARS = window.AVATARS.map((a) => a.e), COLOURS = window.COLOURS.map((c) => c.c);
   const SHAPES = ["▲", "◆", "●", "■"];
   const $ = (id) => document.getElementById(id);
@@ -155,7 +158,7 @@
 
   // Everything a phone needs, sent on every change plus a heartbeat.
   function send() {
-    const msg = { phase, q: qi, total: Q.length, players: board(), answeredIds: Object.keys(answers) };
+    const msg = { phase, quiz: quizNo, q: qi, total: Q.length, players: board(), answeredIds: Object.keys(answers) };
     if (phase === "question" || phase === "reveal") {
       msg.question = Q[qi].q;
       msg.answers = Q[qi].a;
@@ -192,8 +195,13 @@
     seenChips.clear(); renderLobby(); send();
     $("beginBtn").focus();
   }
-  $("startBtn").onclick = openLobby;
-  $("backHome").onclick = () => { phase = "home"; show("home"); if (yt && yt.playVideo) yt.playVideo(); };
+  document.querySelectorAll(".quizBtn").forEach((b) => b.onclick = () => {
+    quizNo = +b.dataset.quiz + 1;
+    Q = window.QUIZZES[quizNo - 1];
+    $("lobbyTitle").textContent = `Christmas Quiz ${quizNo}!`;
+    openLobby();
+  });
+  $("backHome").onclick = () => location.reload();
   $("beginBtn").onclick = () => nextQuestion();
 
   // ---------- Questions ----------
@@ -204,7 +212,7 @@
     if (qi >= Q.length) return finish();
     answers = {}; phase = "question"; show("question");
     const item = Q[qi];
-    $("qNum").textContent = `Question ${qi + 1} of ${Q.length}`;
+    $("qNum").textContent = `Quiz ${quizNo} · Question ${qi + 1} of ${Q.length}`;
     $("qCode").textContent = `Join: ${room}`;
     $("qText").textContent = item.q;
     restart($("qText"), "enter");
@@ -271,7 +279,7 @@
 
   $("toScores").onclick = () => {
     if (qi + 1 >= Q.length) return finish();
-    if ((qi + 1) % CFG.podiumEvery === 0) return showPodium(`🏆 After ${qi + 1} questions 🏆`, false);
+    if ((qi + 1) % CFG.podiumEvery === 0) return showPodium(`🏆 Quiz ${quizNo} · after ${qi + 1} questions 🏆`, false);
     phase = "scores"; show("scores");
     const b = board().slice(0, 5);
     $("board").innerHTML = b.map((p, i) =>
@@ -318,7 +326,7 @@
 
   function finish() {
     clearInterval(tick);
-    showPodium("🎄 Merry Christmas! 🎄", true);
+    showPodium(`🎄 Quiz ${quizNo} winners! 🎄`, true);
   }
 })();
 </script>

@@ -5,7 +5,7 @@ A Kahoot-style Christmas quiz for the TV. The TV shows a Christmas video, then a
 ## How to play
 
 1. Open the site on the TV. The Christmas video plays (press **🔊 Sound on** for audio).
-2. Press **🎄 Start the Quiz**. A QR code and a 4-letter game code appear.
+2. Pick **Quiz 1**, **Quiz 2** or **Quiz 3** (15 questions each). A QR code and a 4-letter game code appear.
 3. Everyone scans the QR code with their phone and types their name.
 4. Press **Let's go!** Questions show on the TV, and players tap their answer on their phone.
 5. Faster correct answers score more points (500–1000). Scores show after every question.
@@ -14,13 +14,13 @@ TV remote / keyboard: the main button is always focused, so **Enter** moves the 
 
 ## Editing questions
 
-Questions live in `questions.js`. `c` is the position of the correct answer, counting from 0.
+Questions live in `questions.js` – three lists of 15, one per quiz. Each quiz has its own scores, and players join again for each quiz. `c` is the position of the correct answer, counting from 0.
 Each question has 20 seconds (`TIME_LIMIT`).
 
 ## How it works
 
 - Players pick a Christmas avatar and their own colour (each colour can only be taken once).
-- A podium shows after every 10 questions (`podiumEvery` in `config.js`) and at the end.
+- A podium shows after every 5 questions (`podiumEvery` in `config.js`) and at the end.
 - Plain HTML, CSS and JavaScript – no build step. Hosted on Vercel.
 - The TV and phones talk through **Supabase Realtime broadcast** (no database tables).
   The TV is the "host": it keeps the scores and sends the game state to phones.
