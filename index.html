@@ -12,12 +12,12 @@
 <!-- HOME: Christmas video -->
 <section class="screen" id="home">
   <div id="yt"></div>
+  <button class="btn ghost" id="soundBtn">🔊 Sound on</button>
   <div class="home-bar">
-    <button class="btn ghost" id="soundBtn">🔊 Sound on</button>
-    <button class="btn quizBtn" data-quiz="0" autofocus>🎄 Quiz 1</button>
-    <button class="btn quizBtn" data-quiz="1">⛄ Quiz 2</button>
-    <button class="btn quizBtn" data-quiz="2">🎁 Quiz 3</button>
-    <button class="btn quizBtn adults" data-quiz="3">🍷 Quiz 4 – Adults only</button>
+    <button class="btn quizBtn" data-quiz="0" autofocus><span>🎄 Quiz One</span><small>(Easy)</small></button>
+    <button class="btn quizBtn" data-quiz="1"><span>⛄ Quiz Two</span><small>(Medium)</small></button>
+    <button class="btn quizBtn" data-quiz="2"><span>🎁 Quiz Three</span><small>(Hard!)</small></button>
+    <button class="btn quizBtn adults" data-quiz="3"><span>🍷 Quiz Four</span><small>(Extra-Hard)</small></button>
   </div>
 </section>
 
@@ -82,6 +82,8 @@
 (() => {
   const CFG = window.QUIZ_CONFIG, LIMIT = window.TIME_LIMIT;
   let Q = [], quizNo = 1;
+  const QUIZ_NAMES = ["Quiz One (Easy)", "Quiz Two (Medium)", "Quiz Three (Hard!)", "Quiz Four (Extra-Hard)"];
+  const quizName = () => QUIZ_NAMES[quizNo - 1];
   const AVATARS = window.AVATARS.map((a) => a.e), COLOURS = window.COLOURS.map((c) => c.c);
   const SHAPES = ["▲", "◆", "●", "■"];
   const $ = (id) => document.getElementById(id);
@@ -199,7 +201,7 @@
   document.querySelectorAll(".quizBtn").forEach((b) => b.onclick = () => {
     quizNo = +b.dataset.quiz + 1;
     Q = window.QUIZZES[quizNo - 1];
-    $("lobbyTitle").textContent = quizNo === 4 ? "Adults Only Quiz! 🍷" : `Christmas Quiz ${quizNo}!`;
+    $("lobbyTitle").textContent = quizName();
     openLobby();
   });
   $("backHome").onclick = () => location.reload();
@@ -213,7 +215,7 @@
     if (qi >= Q.length) return finish();
     answers = {}; phase = "question"; show("question");
     const item = Q[qi];
-    $("qNum").textContent = `Quiz ${quizNo} · Question ${qi + 1} of ${Q.length}`;
+    $("qNum").textContent = `${quizName()} · Question ${qi + 1} of ${Q.length}`;
     $("qCode").textContent = `Join: ${room}`;
     $("qText").textContent = item.q;
     restart($("qText"), "enter");
@@ -280,7 +282,7 @@
 
   $("toScores").onclick = () => {
     if (qi + 1 >= Q.length) return finish();
-    if ((qi + 1) % CFG.podiumEvery === 0) return showPodium(`🏆 Quiz ${quizNo} · after ${qi + 1} questions 🏆`, false);
+    if ((qi + 1) % CFG.podiumEvery === 0) return showPodium(`🏆 ${quizName()} · after ${qi + 1} questions 🏆`, false);
     phase = "scores"; show("scores");
     const b = board().slice(0, 5);
     $("board").innerHTML = b.map((p, i) =>
@@ -327,7 +329,7 @@
 
   function finish() {
     clearInterval(tick);
-    showPodium(`🎄 Quiz ${quizNo} winners! 🎄`, true);
+    showPodium(`🎄 ${quizName()} winners! 🎄`, true);
   }
 })();
 </script>

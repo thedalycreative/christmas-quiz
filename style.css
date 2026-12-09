@@ -167,3 +167,12 @@ button { font-family: inherit; cursor: pointer; }
 /* Home menu: keep all quiz buttons on one row */
 .home-bar { gap: 1.4vw; padding: 0 2vw; flex-wrap: nowrap; }
 .home-bar .btn { white-space: nowrap; font-size: clamp(15px, 1.9vw, 34px); padding: 1.3vh 2vw; }
+
+/* Quiz menu: name on top, difficulty underneath; sound button tucked top-right */
+.home-bar .quizBtn { display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: 1.2vh 2.4vw; }
+.home-bar .quizBtn small { font-size: .7em; opacity: .95; }
+#soundBtn { position: absolute; top: 3vh; right: 3vw; z-index: 4; font-size: clamp(14px, 1.5vw, 26px); }
+/* Colour by difficulty: Easy green, Medium gold, Hard red, Extra-Hard purple */
+.quizBtn[data-quiz="0"] { background: var(--green); box-shadow: 0 6px 0 #053d20, 0 10px 30px rgba(0,0,0,.4); }
+.quizBtn[data-quiz="1"] { background: #c98a00; box-shadow: 0 6px 0 #7a5300, 0 10px 30px rgba(0,0,0,.4); }
+.quizBtn[data-quiz="2"] { background: var(--red); box-shadow: 0 6px 0 #7d0a1c, 0 10px 30px rgba(0,0,0,.4); }

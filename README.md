@@ -5,7 +5,7 @@ A Kahoot-style Christmas quiz for the TV. The TV shows a Christmas video, then a
 ## How to play
 
 1. Open the site on the TV. The Christmas video plays (press **🔊 Sound on** for audio).
-2. Pick **Quiz 1**, **Quiz 2**, **Quiz 3** or **Quiz 4 – Adults only** (15 questions each). A QR code and a 4-letter game code appear.
+2. Pick **Quiz One (Easy)**, **Quiz Two (Medium)**, **Quiz Three (Hard!)** or **Quiz Four (Extra-Hard)** (15 questions each). A QR code and a 4-letter game code appear.
 3. Everyone scans the QR code with their phone and types their name.
 4. Press **Let's go!** Questions show on the TV, and players tap their answer on their phone.
 5. Faster correct answers score more points (500–1000). Scores show after every question.
