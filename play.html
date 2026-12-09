@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="theme-color" content="#0b1d2e" />
+<title>Christmas Quiz – Play</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<div class="ptop hidden" id="top"><span id="me"></span><span id="pts">0 pts</span></div>
+
+<main class="phone" id="view">
+  <h1>Christmas Quiz</h1>
+  <p class="sub">Connecting…</p>
+</main>
+<div class="pgrid hidden" id="grid"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="snow.js"></script>
+<script>
+(() => {
+  const CFG = window.QUIZ_CONFIG;
+  const SHAPES = ["▲", "◆", "●", "■"];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+
+  const params = new URLSearchParams(location.search);
+  let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  let id = store.get("xq-id");
+  if (!id) { id = Math.random().toString(36).slice(2, 10); store.set("xq-id", id); }
+  let name = store.get("xq-name") || "";
+  let channel = null, joined = false, lastKey = "", myChoice = {}, lastJoinSent = 0, lastState = null;
+
+  function setView(html) { $("view").innerHTML = html; $("grid").classList.add("hidden"); }
+
+  // ---------- Join form ----------
+  function joinForm() {
+    setView(`
+      <h1>Christmas Quiz</h1>
+      <p class="sub">🎄 Look at the TV for the game code</p>
+      <form id="f">
+        <input id="code" placeholder="Game code" maxlength="4" autocapitalize="characters" autocomplete="off" value="${esc(room)}" ${room ? "hidden" : ""} />
+        <input id="nm" placeholder="Your name" maxlength="20" autocomplete="nickname" value="${esc(name)}" />
+        <br><button class="btn" type="submit">Join 🎅</button>
+      </form>`);
+    $("f").onsubmit = (e) => {
+      e.preventDefault();
+      const c = $("code").value.toUpperCase().replace(/[^A-Z]/g, "");
+      const n = $("nm").value.trim();
+      if (c.length !== 4) return $("code").focus();
+      if (!n) return $("nm").focus();
+      room = c; name = n; store.set("xq-name", n);
+      connect();
+    };
+    (room ? $("nm") : $("code")).focus();
+  }
+
+  // ---------- Realtime ----------
+  function connect() {
+    setView(`<h1>Joining…</h1><p class="sub">Game ${esc(room)}</p>`);
+    const client = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+    channel = client.channel(CFG.channelPrefix + room, { config: { broadcast: { self: false } } });
+    channel
+      .on("broadcast", { event: "state" }, ({ payload }) => onState(payload))
+      .subscribe((s) => {
+        if (s === "SUBSCRIBED") { sendJoin(); channel.send({ type: "broadcast", event: "hello", payload: {} }); }
+        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") setView(`<h1>Hmm…</h1><p class="sub">Can't reach the game. Check your internet and refresh.</p>`);
+      });
+    $("me").textContent = "🎅 " + name;
+    $("top").classList.remove("hidden");
+    setTimeout(() => {
+      if (lastState) return;
+      setView(`<h1>Waiting for the TV…</h1><p class="sub">Is the game code <b>${esc(room)}</b> right?</p><button class="btn ghost" id="again">Change code</button>`);
+      $("again").onclick = () => { location.href = location.pathname; };
+    }, 6000);
+  }
+  function sendJoin() {
+    lastJoinSent = Date.now();
+    channel.send({ type: "broadcast", event: "join", payload: { id, name } });
+  }
+
+  function onState(s) {
+    lastState = s;
+    const meIdx = s.players.findIndex((p) => p.id === id);
+    if (meIdx < 0) { if (Date.now() - lastJoinSent > 2000) sendJoin(); return; }
+    const me = s.players[meIdx];
+    $("pts").textContent = `${me.score} pts`;
+
+    const key = `${s.phase}:${s.q}`;
+    // Within a question, only refresh the "locked in" state; don't redraw buttons every heartbeat.
+    if (key === lastKey && s.phase !== "question") return;
+    if (key === lastKey && s.phase === "question") {
+      if (s.answeredIds.includes(id) && myChoice[s.q] !== undefined) lockedIn(s);
+      return;
+    }
+    lastKey = key;
+
+    if (s.phase === "home" || s.phase === "lobby") {
+      setView(`<h1>You're in! 🎉</h1><p class="msg">${esc(me.name)}</p><p class="sub">Watch the TV — the quiz starts soon.</p>`);
+    } else if (s.phase === "question") {
+      if (myChoice[s.q] !== undefined || s.answeredIds.includes(id)) return lockedIn(s);
+      setView("");
+      const g = $("grid");
+      g.className = "pgrid" + (s.answers.length === 3 ? " three" : "");
+      g.innerHTML = s.answers.map((t, i) =>
+        `<button class="c${i}" data-i="${i}"><span class="shape">${SHAPES[i]}</span><span>${esc(t)}</span></button>`).join("");
+      g.querySelectorAll("button").forEach((b) => b.onclick = () => {
+        const choice = +b.dataset.i;
+        myChoice[s.q] = choice;
+        if (navigator.vibrate) navigator.vibrate(40);
+        channel.send({ type: "broadcast", event: "answer", payload: { id, q: s.q, choice } });
+        lockedIn(s);
+      });
+    } else if (s.phase === "reveal") {
+      const pts = s.results[id];
+      if (pts === undefined) {
+        setView(`<div class="result bad"><h1>Too slow! ⏰</h1><p class="sub">The answer was <b>${esc(s.answers[s.correct])}</b></p></div>`);
+      } else if (pts > 0) {
+        setView(`<div class="result good"><h1>Correct! 🎁</h1><p class="msg">+${pts}</p></div>`);
+      } else {
+        setView(`<div class="result bad"><h1>Not quite 🎄</h1><p class="sub">It was <b>${esc(s.answers[s.correct])}</b></p></div>`);
+      }
+    } else if (s.phase === "scores" || s.phase === "final") {
+      const place = meIdx + 1;
+      const medal = ["🥇", "🥈", "🥉"][meIdx] || "⭐";
+      setView(`<h1>${s.phase === "final" ? "Merry Christmas!" : "Leaderboard"}</h1>
+        <p class="msg">${medal} You're ${ordinal(place)} of ${s.players.length}</p>
+        <p class="sub">${me.score} points</p>`);
+    }
+  }
+
+  function lockedIn(s) {
+    setView(`<h1>Locked in! 🔒</h1><p class="sub">Waiting for everyone else…</p>`);
+  }
+  function ordinal(n) { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
+  if (room && name) connect(); else joinForm();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Christmas Quiz – TV</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<!-- HOME: Christmas video -->
+<section class="screen" id="home">
+  <div id="yt"></div>
+  <div class="home-bar">
+    <button class="btn ghost" id="soundBtn">🔊 Sound on</button>
+    <button class="btn" id="startBtn" autofocus>🎄 Start the Quiz</button>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section class="screen hidden" id="lobby">
+  <div class="lobby-grid">
+    <div class="qr" id="qr"></div>
+    <div>
+      <h1 class="lobby-title">Christmas Quiz!</h1>
+      <div class="join-url">Scan the code, or go to <b id="joinUrl"></b></div>
+      <div class="join-url">Game code: <span class="code" id="roomCode"></span></div>
+      <div class="players" id="lobbyPlayers"></div>
+    </div>
+  </div>
+  <div class="host-bar">
+    <button class="btn ghost" id="backHome">🎬 Back to video</button>
+    <button class="btn green" id="beginBtn">Let's go! ▶</button>
+  </div>
+</section>
+
+<!-- QUESTION / REVEAL -->
+<section class="screen hidden" id="question">
+  <div class="q-head"><span id="qNum"></span><span id="qCode"></span></div>
+  <div class="q-text" id="qText"></div>
+  <div class="timer" id="timer">20</div>
+  <div class="answers" id="answers"></div>
+  <div class="answered" id="answered"></div>
+  <div class="host-bar">
+    <button class="btn ghost" id="skipBtn">Skip timer ⏭</button>
+    <button class="btn green hidden" id="toScores">Scores ▶</button>
+  </div>
+</section>
+
+<!-- SCOREBOARD / FINAL -->
+<section class="screen hidden" id="scores">
+  <h1 class="big-title" id="scoreTitle">Leaderboard</h1>
+  <div class="board" id="board"></div>
+  <div class="host-bar">
+    <button class="btn green" id="nextBtn">Next question ▶</button>
+  </div>
+</section>
+
+<div class="status" id="status">Connecting…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script src="snow.js"></script>
+<script>
+(() => {
+  const CFG = window.QUIZ_CONFIG, Q = window.QUESTIONS, LIMIT = window.TIME_LIMIT;
+  const SHAPES = ["▲", "◆", "●", "■"];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- YouTube background ----------
+  let yt = null;
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player("yt", {
+      videoId: CFG.youtubeId,
+      playerVars: { autoplay: 1, mute: 1, loop: 1, playlist: CFG.youtubeId, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: { onReady: (e) => { e.target.mute(); e.target.playVideo(); } },
+    });
+  };
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  let soundOn = false;
+  $("soundBtn").onclick = () => {
+    if (!yt) return;
+    soundOn = !soundOn;
+    if (soundOn) { yt.unMute(); yt.setVolume(80); yt.playVideo(); } else { yt.mute(); }
+    $("soundBtn").textContent = soundOn ? "🔇 Mute" : "🔊 Sound on";
+  };
+
+  // ---------- Game state ----------
+  const room = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+  const joinUrl = `${location.origin}${location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/")}play.html?room=${room}`;
+  const players = {};   // id -> {name, score}
+  let answers = {};     // id -> {choice, points}
+  let phase = "home", qi = -1, endsAt = 0, tick = null;
+
+  const client = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+  const channel = client.channel(CFG.channelPrefix + room, { config: { broadcast: { self: false } } });
+
+  channel
+    .on("broadcast", { event: "join" }, ({ payload }) => {
+      const name = String(payload.name || "").trim().slice(0, 20);
+      if (!payload.id || !name) return;
+      if (!players[payload.id]) players[payload.id] = { name, score: 0 };
+      else players[payload.id].name = name;
+      renderLobby(); send();
+    })
+    .on("broadcast", { event: "hello" }, () => send())
+    .on("broadcast", { event: "answer" }, ({ payload }) => {
+      if (phase !== "question" || payload.q !== qi || !players[payload.id] || answers[payload.id]) return;
+      if (!Number.isInteger(payload.choice) || payload.choice < 0 || payload.choice >= Q[qi].a.length) return;
+      const left = Math.max(0, endsAt - Date.now());
+      const correct = payload.choice === Q[qi].c;
+      answers[payload.id] = { choice: payload.choice, points: correct ? Math.round(500 + 500 * (left / (LIMIT * 1000))) : 0 };
+      $("answered").textContent = `${Object.keys(answers).length} of ${Object.keys(players).length} answered`;
+      send({ ackFor: payload.id });
+      if (Object.keys(answers).length >= Object.keys(players).length) reveal();
+    })
+    .subscribe((s) => { $("status").textContent = s === "SUBSCRIBED" ? `Live · room ${room}` : `Connection: ${s}`; });
+
+  function board() {
+    return Object.entries(players)
+      .map(([id, p]) => ({ id, name: p.name, score: p.score }))
+      .sort((a, b) => b.score - a.score);
+  }
+
+  // Everything a phone needs, sent on every change plus a heartbeat.
+  function send(extra = {}) {
+    const msg = { phase, q: qi, total: Q.length, players: board(), answeredIds: Object.keys(answers), ...extra };
+    if (phase === "question" || phase === "reveal") {
+      msg.question = Q[qi].q;
+      msg.answers = Q[qi].a;
+      msg.remainingMs = Math.max(0, endsAt - Date.now());
+    }
+    if (phase === "reveal") {
+      msg.correct = Q[qi].c;
+      msg.results = Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.points]));
+    }
+    channel.send({ type: "broadcast", event: "state", payload: msg });
+  }
+  setInterval(() => { if (phase !== "home") send(); }, 3000);
+
+  function show(id) {
+    ["home", "lobby", "question", "scores"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+  }
+
+  // ---------- Lobby ----------
+  function renderLobby() {
+    $("lobbyPlayers").innerHTML = Object.values(players).map((p) => `<span class="chip">🎅 ${esc(p.name)}</span>`).join("")
+      || `<span class="chip">Waiting for players…</span>`;
+  }
+  function openLobby() {
+    phase = "lobby"; show("lobby");
+    if (yt && yt.pauseVideo) yt.pauseVideo();
+    const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make();
+    $("qr").innerHTML = qr.createImgTag(8, 8);
+    $("joinUrl").textContent = joinUrl.replace(/^https?:\/\//, "").replace(/\?.*/, "");
+    $("roomCode").textContent = room;
+    renderLobby(); send();
+    $("beginBtn").focus();
+  }
+  $("startBtn").onclick = openLobby;
+  $("backHome").onclick = () => { phase = "home"; show("home"); if (yt && yt.playVideo) yt.playVideo(); };
+  $("beginBtn").onclick = () => nextQuestion();
+
+  // ---------- Questions ----------
+  function nextQuestion() {
+    qi++;
+    if (qi >= Q.length) return finish();
+    answers = {}; phase = "question"; show("question");
+    const item = Q[qi];
+    $("qNum").textContent = `Question ${qi + 1} of ${Q.length}`;
+    $("qCode").textContent = `Join: ${room}`;
+    $("qText").textContent = item.q;
+    $("answers").innerHTML = item.a.map((t, i) =>
+      `<div class="ans c${i}" data-i="${i}"><span class="shape">${SHAPES[i]}</span><span>${esc(t)}</span><span class="count"></span></div>`).join("");
+    $("answered").textContent = `0 of ${Object.keys(players).length} answered`;
+    $("timer").classList.remove("hidden");
+    $("skipBtn").classList.remove("hidden");
+    $("toScores").classList.add("hidden");
+    endsAt = Date.now() + LIMIT * 1000;
+    clearInterval(tick);
+    tick = setInterval(() => {
+      const left = Math.ceil((endsAt - Date.now()) / 1000);
+      $("timer").textContent = Math.max(0, left);
+      if (left <= 0) reveal();
+    }, 200);
+    send();
+    $("skipBtn").focus();
+  }
+
+  function reveal() {
+    if (phase !== "question") return;
+    clearInterval(tick);
+    phase = "reveal";
+    const item = Q[qi];
+    const counts = item.a.map(() => 0);
+    Object.entries(answers).forEach(([id, a]) => { counts[a.choice]++; players[id].score += a.points; });
+    document.querySelectorAll("#answers .ans").forEach((el) => {
+      const i = +el.dataset.i;
+      el.classList.add(i === item.c ? "right" : "dim");
+      el.querySelector(".count").textContent = counts[i] ? `${counts[i]} 👤` : "";
+    });
+    $("timer").classList.add("hidden");
+    $("skipBtn").classList.add("hidden");
+    $("toScores").classList.remove("hidden");
+    $("toScores").focus();
+    send();
+  }
+  $("skipBtn").onclick = reveal;
+
+  function renderBoard(limit) {
+    $("board").innerHTML = board().slice(0, limit).map((p, i) =>
+      `<div class="row"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${esc(p.name)}</span><span>${p.score}</span></div>`).join("");
+  }
+  $("toScores").onclick = () => {
+    phase = "scores"; show("scores");
+    $("scoreTitle").textContent = "Leaderboard";
+    renderBoard(5);
+    $("nextBtn").textContent = qi + 1 >= Q.length ? "Final results 🏆" : "Next question ▶";
+    $("nextBtn").focus();
+    send();
+  };
+  $("nextBtn").onclick = () => nextQuestion();
+
+  function finish() {
+    phase = "final"; show("scores");
+    $("scoreTitle").textContent = "🏆 Merry Christmas! 🏆";
+    renderBoard(10);
+    $("nextBtn").textContent = "🎬 Back to video";
+    $("nextBtn").onclick = () => location.reload();
+    send();
+  }
+})();
+</script>
+</body>
+</html>
