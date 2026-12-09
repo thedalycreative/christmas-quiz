@@ -65,6 +65,7 @@ button { font-family: inherit; cursor: pointer; }
 .quizBtn { animation: pulse 1.6s ease-in-out infinite; }
 .quizBtn:nth-child(3) { animation-delay: .2s; background: var(--green); box-shadow: 0 6px 0 #053d20, 0 10px 30px rgba(0,0,0,.4); }
 .quizBtn:nth-child(4) { animation-delay: .4s; }
+.quizBtn.adults { animation-delay: .6s; background: #5b1a6e; box-shadow: 0 6px 0 #2e0b38, 0 10px 30px rgba(0,0,0,.4); }
 
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 5vw; align-items: center; width: 100%; max-width: 1600px; }
 .qr { background: #fff; padding: 2vh; border-radius: 24px; animation: zoomBounce .8s var(--bounce) both; }
@@ -162,3 +163,7 @@ button { font-family: inherit; cursor: pointer; }
 #podium { justify-content: flex-start; padding-bottom: 13vh; }
 #podium .big-title { font-size: 8vh; }
 #podium .step .av { font-size: 10vh; }
+
+/* Home menu: keep all quiz buttons on one row */
+.home-bar { gap: 1.4vw; padding: 0 2vw; flex-wrap: nowrap; }
+.home-bar .btn { white-space: nowrap; font-size: clamp(15px, 1.9vw, 34px); padding: 1.3vh 2vw; }

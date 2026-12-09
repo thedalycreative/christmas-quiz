@@ -1,4 +1,4 @@
-// Three quizzes of 15. Edit questions here. c = index of the correct answer (0 = first).
+// Four quizzes of 15 (Quiz 4 is adults only). Edit questions here. c = index of the correct answer (0 = first).
 window.QUIZZES = [
  [
   {
@@ -453,6 +453,158 @@ window.QUIZZES = [
     "1 January"
    ],
    "c": 2
+  }
+ ],
+ [
+  {
+   "q": "Which country is credited with starting the Christmas tree tradition?",
+   "a": [
+    "England",
+    "Germany",
+    "USA",
+    "Norway"
+   ],
+   "c": 1
+  },
+  {
+   "q": "The real St Nicholas was a bishop in which modern-day country?",
+   "a": [
+    "Greece",
+    "Italy",
+    "Turkey",
+    "Finland"
+   ],
+   "c": 2
+  },
+  {
+   "q": "Which drinks company's 1931 ads helped make the jolly red-suited Santa famous?",
+   "a": [
+    "Pepsi",
+    "Schweppes",
+    "Guinness",
+    "Coca-Cola"
+   ],
+   "c": 3
+  },
+  {
+   "q": "Male reindeer drop their antlers before Christmas. So Santa's antlered reindeer are probably…",
+   "a": [
+    "Female",
+    "Male",
+    "Castrated elves",
+    "Moose in disguise"
+   ],
+   "c": 0
+  },
+  {
+   "q": "In Die Hard, what's the name of the building John McClane is trapped in?",
+   "a": [
+    "Nakatomi Plaza",
+    "Trump Tower",
+    "Hanson Heights",
+    "Gruber Centre"
+   ],
+   "c": 0
+  },
+  {
+   "q": "Which band sang 'Fairytale of New York' with Kirsty MacColl?",
+   "a": [
+    "The Dubliners",
+    "The Pogues",
+    "U2",
+    "The Cranberries"
+   ],
+   "c": 1
+  },
+  {
+   "q": "The word 'mistletoe' comes from Old English words meaning what?",
+   "a": [
+    "Kiss on a branch",
+    "Dung on a twig",
+    "Winter's gift",
+    "Sticky berry"
+   ],
+   "c": 1
+  },
+  {
+   "q": "Rudolph was invented in 1939 as a marketing gimmick for which company?",
+   "a": [
+    "Coca-Cola",
+    "Macy's",
+    "Montgomery Ward",
+    "Sears"
+   ],
+   "c": 2
+  },
+  {
+   "q": "Which spirit is traditionally poured over the Christmas pudding and set on fire?",
+   "a": [
+    "Vodka",
+    "Gin",
+    "Tequila",
+    "Brandy"
+   ],
+   "c": 3
+  },
+  {
+   "q": "In Love Actually, what do John and Judy do for a living?",
+   "a": [
+    "Wedding singers",
+    "Body doubles for sex scenes",
+    "Department store Santas",
+    "Airport security"
+   ],
+   "c": 1
+  },
+  {
+   "q": "'Baby, It's Cold Outside' was written for the songwriter to sing at his own what?",
+   "a": [
+    "Wedding",
+    "Housewarming party",
+    "Office Christmas party",
+    "Divorce party"
+   ],
+   "c": 1
+  },
+  {
+   "q": "In Japan, which fast-food chain is a hugely popular Christmas dinner?",
+   "a": [
+    "McDonald's",
+    "Pizza Hut",
+    "KFC",
+    "Subway"
+   ],
+   "c": 2
+  },
+  {
+   "q": "Who plays the boozy, foul-mouthed Santa in Bad Santa (2003)?",
+   "a": [
+    "Billy Bob Thornton",
+    "Bill Murray",
+    "Jim Carrey",
+    "Will Ferrell"
+   ],
+   "c": 0
+  },
+  {
+   "q": "Krampus, the horned monster who punishes naughty kids, comes from the folklore of which country?",
+   "a": [
+    "Sweden",
+    "Austria",
+    "Ireland",
+    "Spain"
+   ],
+   "c": 1
+  },
+  {
+   "q": "What's the warm spiced wine sold at Christmas markets called?",
+   "a": [
+    "Sangria",
+    "Mulled wine",
+    "Port",
+    "Prosecco"
+   ],
+   "c": 1
   }
  ]
 ];

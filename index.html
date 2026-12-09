@@ -17,6 +17,7 @@
     <button class="btn quizBtn" data-quiz="0" autofocus>🎄 Quiz 1</button>
     <button class="btn quizBtn" data-quiz="1">⛄ Quiz 2</button>
     <button class="btn quizBtn" data-quiz="2">🎁 Quiz 3</button>
+    <button class="btn quizBtn adults" data-quiz="3">🍷 Quiz 4 – Adults only</button>
   </div>
 </section>
 
@@ -198,7 +199,7 @@
   document.querySelectorAll(".quizBtn").forEach((b) => b.onclick = () => {
     quizNo = +b.dataset.quiz + 1;
     Q = window.QUIZZES[quizNo - 1];
-    $("lobbyTitle").textContent = `Christmas Quiz ${quizNo}!`;
+    $("lobbyTitle").textContent = quizNo === 4 ? "Adults Only Quiz! 🍷" : `Christmas Quiz ${quizNo}!`;
     openLobby();
   });
   $("backHome").onclick = () => location.reload();
