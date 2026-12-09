@@ -48,12 +48,22 @@
   </div>
 </section>
 
-<!-- SCOREBOARD / FINAL -->
+<!-- LEADERBOARD -->
 <section class="screen hidden" id="scores">
-  <h1 class="big-title" id="scoreTitle">Leaderboard</h1>
+  <h1 class="big-title">Leaderboard</h1>
   <div class="board" id="board"></div>
   <div class="host-bar">
     <button class="btn green" id="nextBtn">Next question ▶</button>
+  </div>
+</section>
+
+<!-- PODIUM (every 10 questions + final) -->
+<section class="screen hidden" id="podium">
+  <h1 class="big-title" id="podTitle"></h1>
+  <div class="podium" id="pod"></div>
+  <div class="rest" id="rest"></div>
+  <div class="host-bar">
+    <button class="btn green" id="podNext">Next question ▶</button>
   </div>
 </section>
 
@@ -61,15 +71,18 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="config.js"></script>
 <script src="questions.js"></script>
 <script src="snow.js"></script>
 <script>
 (() => {
   const CFG = window.QUIZ_CONFIG, Q = window.QUESTIONS, LIMIT = window.TIME_LIMIT;
+  const AVATARS = window.AVATARS.map((a) => a.e), COLOURS = window.COLOURS.map((c) => c.c);
   const SHAPES = ["▲", "◆", "●", "■"];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const boom = (opts) => { if (window.confetti) confetti({ disableForReducedMotion: true, zIndex: 50, ...opts }); };
 
   // ---------- YouTube background ----------
   let yt = null;
@@ -95,20 +108,30 @@
   // ---------- Game state ----------
   const room = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
   const joinUrl = `${location.origin}${location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/")}play.html?room=${room}`;
-  const players = {};   // id -> {name, score}
+  const players = {};   // id -> {name, score, prev, avatar, colour}
   let answers = {};     // id -> {choice, points}
   let phase = "home", qi = -1, endsAt = 0, tick = null;
+  const seenChips = new Set();
 
   const client = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
   const channel = client.channel(CFG.channelPrefix + room, { config: { broadcast: { self: false } } });
 
   channel
     .on("broadcast", { event: "join" }, ({ payload }) => {
+      const { id } = payload;
       const name = String(payload.name || "").trim().slice(0, 20);
-      if (!payload.id || !name) return;
-      if (!players[payload.id]) players[payload.id] = { name, score: 0 };
-      else players[payload.id].name = name;
-      renderLobby(); send();
+      if (!id || !name) return;
+      const avatar = AVATARS.includes(payload.avatar) ? payload.avatar : AVATARS[0];
+      const colour = payload.colour;
+      const clash = Object.entries(players).some(([pid, p]) => pid !== id && p.colour === colour);
+      if (!COLOURS.includes(colour) || clash) {
+        channel.send({ type: "broadcast", event: "reject", payload: { id, reason: "Someone just grabbed that colour – pick another!" } });
+        return send();
+      }
+      const old = players[id];
+      players[id] = { name, avatar, colour, score: old ? old.score : 0, prev: old ? old.prev : 0 };
+      if (phase === "lobby") renderLobby();
+      send();
     })
     .on("broadcast", { event: "hello" }, () => send())
     .on("broadcast", { event: "answer" }, ({ payload }) => {
@@ -117,21 +140,22 @@
       const left = Math.max(0, endsAt - Date.now());
       const correct = payload.choice === Q[qi].c;
       answers[payload.id] = { choice: payload.choice, points: correct ? Math.round(500 + 500 * (left / (LIMIT * 1000))) : 0 };
-      $("answered").textContent = `${Object.keys(answers).length} of ${Object.keys(players).length} answered`;
-      send({ ackFor: payload.id });
+      const p = players[payload.id];
+      $("answered").insertAdjacentHTML("beforeend", `<span class="av" title="${esc(p.name)}">${p.avatar}</span>`);
+      send();
       if (Object.keys(answers).length >= Object.keys(players).length) reveal();
     })
     .subscribe((s) => { $("status").textContent = s === "SUBSCRIBED" ? `Live · room ${room}` : `Connection: ${s}`; });
 
   function board() {
     return Object.entries(players)
-      .map(([id, p]) => ({ id, name: p.name, score: p.score }))
-      .sort((a, b) => b.score - a.score);
+      .map(([id, p]) => ({ id, name: p.name, score: p.score, prev: p.prev, avatar: p.avatar, colour: p.colour }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   }
 
   // Everything a phone needs, sent on every change plus a heartbeat.
-  function send(extra = {}) {
-    const msg = { phase, q: qi, total: Q.length, players: board(), answeredIds: Object.keys(answers), ...extra };
+  function send() {
+    const msg = { phase, q: qi, total: Q.length, players: board(), answeredIds: Object.keys(answers) };
     if (phase === "question" || phase === "reveal") {
       msg.question = Q[qi].q;
       msg.answers = Q[qi].a;
@@ -146,13 +170,17 @@
   setInterval(() => { if (phase !== "home") send(); }, 3000);
 
   function show(id) {
-    ["home", "lobby", "question", "scores"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+    ["home", "lobby", "question", "scores", "podium"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
   }
+  const chip = (p, isNew, delay = 0) => `<span class="chip${isNew ? " new" : ""}" style="--pc:${p.colour};animation-delay:${delay}s"><span class="av">${p.avatar}</span>${esc(p.name)}</span>`;
 
   // ---------- Lobby ----------
   function renderLobby() {
-    $("lobbyPlayers").innerHTML = Object.values(players).map((p) => `<span class="chip">🎅 ${esc(p.name)}</span>`).join("")
-      || `<span class="chip">Waiting for players…</span>`;
+    const list = Object.entries(players);
+    $("lobbyPlayers").innerHTML = list.length
+      ? list.map(([id, p]) => { const n = !seenChips.has(id); seenChips.add(id); return chip(p, n); }).join("")
+      : `<span class="chip waiting">Waiting for players…</span>`;
+    if (list.length) boom({ particleCount: 40, spread: 70, origin: { x: .7, y: .6 } });
   }
   function openLobby() {
     phase = "lobby"; show("lobby");
@@ -161,7 +189,7 @@
     $("qr").innerHTML = qr.createImgTag(8, 8);
     $("joinUrl").textContent = joinUrl.replace(/^https?:\/\//, "").replace(/\?.*/, "");
     $("roomCode").textContent = room;
-    renderLobby(); send();
+    seenChips.clear(); renderLobby(); send();
     $("beginBtn").focus();
   }
   $("startBtn").onclick = openLobby;
@@ -169,6 +197,8 @@
   $("beginBtn").onclick = () => nextQuestion();
 
   // ---------- Questions ----------
+  const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
   function nextQuestion() {
     qi++;
     if (qi >= Q.length) return finish();
@@ -177,17 +207,20 @@
     $("qNum").textContent = `Question ${qi + 1} of ${Q.length}`;
     $("qCode").textContent = `Join: ${room}`;
     $("qText").textContent = item.q;
+    restart($("qText"), "enter");
     $("answers").innerHTML = item.a.map((t, i) =>
-      `<div class="ans c${i}" data-i="${i}"><span class="shape">${SHAPES[i]}</span><span>${esc(t)}</span><span class="count"></span></div>`).join("");
-    $("answered").textContent = `0 of ${Object.keys(players).length} answered`;
-    $("timer").classList.remove("hidden");
+      `<div class="ans c${i} enter" data-i="${i}" style="animation-delay:${.35 + i * .15}s"><span class="shape">${SHAPES[i]}</span><span>${esc(t)}</span><span class="who"></span></div>`).join("");
+    $("answered").innerHTML = "";
+    const timer = $("timer");
+    timer.classList.remove("hidden", "panic"); restart(timer, "timer");
     $("skipBtn").classList.remove("hidden");
     $("toScores").classList.add("hidden");
     endsAt = Date.now() + LIMIT * 1000;
     clearInterval(tick);
     tick = setInterval(() => {
       const left = Math.ceil((endsAt - Date.now()) / 1000);
-      $("timer").textContent = Math.max(0, left);
+      timer.textContent = Math.max(0, left);
+      timer.classList.toggle("panic", left <= 5 && left > 0);
       if (left <= 0) reveal();
     }, 200);
     send();
@@ -199,42 +232,93 @@
     clearInterval(tick);
     phase = "reveal";
     const item = Q[qi];
-    const counts = item.a.map(() => 0);
-    Object.entries(answers).forEach(([id, a]) => { counts[a.choice]++; players[id].score += a.points; });
+    Object.values(players).forEach((p) => { p.prev = p.score; });
+    Object.entries(answers).forEach(([id, a]) => { players[id].score += a.points; });
     document.querySelectorAll("#answers .ans").forEach((el) => {
       const i = +el.dataset.i;
+      el.classList.remove("enter");
+      el.style.animationDelay = "0s";
       el.classList.add(i === item.c ? "right" : "dim");
-      el.querySelector(".count").textContent = counts[i] ? `${counts[i]} 👤` : "";
+      el.querySelector(".who").innerHTML = Object.entries(answers)
+        .filter(([, a]) => a.choice === i)
+        .map(([id], k) => `<span style="animation-delay:${.4 + k * .12}s">${players[id].avatar}</span>`).join("");
     });
+    const right = document.querySelector("#answers .ans.right").getBoundingClientRect();
+    const origin = { x: (right.left + right.width / 2) / innerWidth, y: (right.top + right.height / 2) / innerHeight };
+    boom({ particleCount: 160, spread: 100, startVelocity: 45, origin });
+    setTimeout(() => boom({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: .9 } }), 250);
+    setTimeout(() => boom({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: .9 } }), 450);
     $("timer").classList.add("hidden");
     $("skipBtn").classList.add("hidden");
+    const isLast = qi + 1 >= Q.length, isPodium = (qi + 1) % CFG.podiumEvery === 0;
+    $("toScores").textContent = isLast ? "Final results 🏆" : isPodium ? "Podium 🏆" : "Scores ▶";
     $("toScores").classList.remove("hidden");
     $("toScores").focus();
     send();
   }
   $("skipBtn").onclick = reveal;
 
-  function renderBoard(limit) {
-    $("board").innerHTML = board().slice(0, limit).map((p, i) =>
-      `<div class="row"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${esc(p.name)}</span><span>${p.score}</span></div>`).join("");
+  // Animate a number counting up.
+  function countUp(el, from, to, ms = 1200) {
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
+
   $("toScores").onclick = () => {
+    if (qi + 1 >= Q.length) return finish();
+    if ((qi + 1) % CFG.podiumEvery === 0) return showPodium(`🏆 After ${qi + 1} questions 🏆`, false);
     phase = "scores"; show("scores");
-    $("scoreTitle").textContent = "Leaderboard";
-    renderBoard(5);
-    $("nextBtn").textContent = qi + 1 >= Q.length ? "Final results 🏆" : "Next question ▶";
+    const b = board().slice(0, 5);
+    $("board").innerHTML = b.map((p, i) =>
+      `<div class="row" style="--pc:${p.colour};animation-delay:${i * .12}s"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span><span class="av">${p.avatar}</span><span>${esc(p.name)}</span>${p.score > p.prev ? `<span class="gain" style="animation-delay:${.6 + i * .12}s">+${p.score - p.prev}</span>` : ""}<span class="sc" data-from="${p.prev}" data-to="${p.score}">${p.prev}</span></div>`).join("");
+    document.querySelectorAll("#board .sc").forEach((el, i) => setTimeout(() => countUp(el, +el.dataset.from, +el.dataset.to), 500 + i * 120));
+    if (b[0]) setTimeout(() => boom({ particleCount: 60, spread: 120, origin: { x: .5, y: .3 } }), 700);
     $("nextBtn").focus();
     send();
   };
   $("nextBtn").onclick = () => nextQuestion();
 
-  function finish() {
-    phase = "final"; show("scores");
-    $("scoreTitle").textContent = "🏆 Merry Christmas! 🏆";
-    renderBoard(10);
-    $("nextBtn").textContent = "🎬 Back to video";
-    $("nextBtn").onclick = () => location.reload();
+  // ---------- Podium ----------
+  function showPodium(title, final) {
+    phase = final ? "final" : "podium"; show("podium");
+    $("podTitle").textContent = title;
+    const b = board();
+    const order = [[1, "second", "20vh", 1.0], [0, "first", "28vh", 1.8], [2, "third", "13vh", .4]];
+    $("pod").innerHTML = order.filter(([i]) => b[i]).map(([i, cls, h, d]) => {
+      const p = b[i];
+      return `<div class="step ${cls}">
+        <div class="av" style="animation-delay:${d + .6}s,${d + 1.5}s">${p.avatar}</div>
+        <div class="nm" style="animation-delay:${d + 1}s">${esc(p.name)}</div>
+        <div class="pt" style="animation-delay:${d + 1.1}s">${p.score} pts</div>
+        <div class="block" style="--h:${h};--pc:${p.colour};animation-delay:${d}s">${i + 1}</div>
+      </div>`;
+    }).join("");
+    $("rest").innerHTML = b.slice(3).map((p, k) => chip(p, true, 2.6 + k * .1)).join("");
+    // Confetti party once the winner lands.
+    setTimeout(() => {
+      boom({ particleCount: 250, spread: 160, startVelocity: 55, origin: { x: .5, y: .45 } });
+      const end = Date.now() + (final ? 6000 : 2500);
+      (function rain() {
+        boom({ particleCount: 6, angle: 60, spread: 55, origin: { x: 0, y: .7 } });
+        boom({ particleCount: 6, angle: 120, spread: 55, origin: { x: 1, y: .7 } });
+        if (Date.now() < end) requestAnimationFrame(rain);
+      })();
+    }, 2700);
+    const btn = $("podNext");
+    btn.textContent = final ? "🎬 Back to video" : "Next question ▶";
+    btn.onclick = final ? () => location.reload() : () => nextQuestion();
+    btn.focus();
     send();
+  }
+
+  function finish() {
+    clearInterval(tick);
+    showPodium("🎄 Merry Christmas! 🎄", true);
   }
 })();
 </script>

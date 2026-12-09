@@ -19,6 +19,8 @@ Each question has 20 seconds (`TIME_LIMIT`).
 
 ## How it works
 
+- Players pick a Christmas avatar and their own colour (each colour can only be taken once).
+- A podium shows after every 10 questions (`podiumEvery` in `config.js`) and at the end.
 - Plain HTML, CSS and JavaScript – no build step. Hosted on Vercel.
 - The TV and phones talk through **Supabase Realtime broadcast** (no database tables).
   The TV is the "host": it keeps the scores and sends the game state to phones.
