@@ -1,4 +1,5 @@
 // Four quizzes of 15 (Quiz 4 is adults only). Edit questions here. c = index of the correct answer (0 = first).
+// Optional: media {type:'audio', src, start} or {type:'youtube', id, start} plays on the TV; time overrides the 20s timer.
 window.QUIZZES = [
  [
   {
@@ -101,14 +102,19 @@ window.QUIZZES = [
    "c": 0
   },
   {
-   "q": "What language is the song 'Feliz Navidad' in?",
+   "q": "🎵 Listen! What's this Christmas song called?",
    "a": [
-    "Italian",
-    "French",
-    "Portuguese",
-    "Spanish"
+    "Jingle Bells",
+    "Deck the Halls",
+    "Silent Night",
+    "Joy to the World"
    ],
-   "c": 3
+   "c": 1,
+   "media": {
+    "type": "audio",
+    "src": "audio/q-easy-carol.mp3",
+    "start": 0
+   }
   },
   {
    "q": "Which river runs through the middle of Perth?",
@@ -253,14 +259,19 @@ window.QUIZZES = [
    "c": 0
   },
   {
-   "q": "Which singer released 'Santa Tell Me' in 2014?",
+   "q": "🎵 Listen! What's this Christmas carol called?",
    "a": [
-    "Katy Perry",
-    "Ariana Grande",
-    "Dua Lipa",
-    "Selena Gomez"
+    "Silent Night",
+    "Away in a Manger",
+    "O Christmas Tree",
+    "The First Noel"
    ],
-   "c": 1
+   "c": 2,
+   "media": {
+    "type": "audio",
+    "src": "audio/q-medium-carol.mp3",
+    "start": 0
+   }
   },
   {
    "q": "What colour are the swans on WA's state emblem?",
@@ -405,14 +416,20 @@ window.QUIZZES = [
    "c": 1
   },
   {
-   "q": "In the song 'Frosty the Snowman', what brings Frosty to life?",
+   "q": "🎵 Listen! Who sings this Christmas classic?",
    "a": [
-    "A carrot",
-    "A magic scarf",
-    "An old silk hat",
-    "A snowflake"
+    "Dolly Parton",
+    "Brenda Lee",
+    "Patsy Cline",
+    "Connie Francis"
    ],
-   "c": 2
+   "c": 1,
+   "media": {
+    "type": "youtube",
+    "id": "TFsZy9t-qDc",
+    "start": 3
+   },
+   "time": 25
   },
   {
    "q": "When it's 12 noon Christmas Day in Perth, what time is it in Sydney?",
@@ -557,14 +574,20 @@ window.QUIZZES = [
    "c": 1
   },
   {
-   "q": "'Baby, It's Cold Outside' was written for the songwriter to sing at his own what?",
+   "q": "🎵 Listen! Who sings this Christmas hit?",
    "a": [
-    "Wedding",
-    "Housewarming party",
-    "Office Christmas party",
-    "Divorce party"
+    "John Lennon",
+    "Elton John",
+    "Paul McCartney",
+    "Cliff Richard"
    ],
-   "c": 1
+   "c": 2,
+   "media": {
+    "type": "youtube",
+    "id": "94Ye-3C1FC8",
+    "start": 0
+   },
+   "time": 25
   },
   {
    "q": "In Japan, which fast-food chain is a hugely popular Christmas dinner?",

@@ -176,3 +176,22 @@ button { font-family: inherit; cursor: pointer; }
 .quizBtn[data-quiz="0"] { background: var(--green); box-shadow: 0 6px 0 #053d20, 0 10px 30px rgba(0,0,0,.4); }
 .quizBtn[data-quiz="1"] { background: #c98a00; box-shadow: 0 6px 0 #7a5300, 0 10px 30px rgba(0,0,0,.4); }
 .quizBtn[data-quiz="2"] { background: var(--red); box-shadow: 0 6px 0 #7d0a1c, 0 10px 30px rgba(0,0,0,.4); }
+
+/* Auto-advance bar */
+.autobar { position: fixed; left: 0; right: 0; top: 0; height: 10px; background: rgba(255,255,255,.12); z-index: 6; }
+.autobar > div { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), #fff); box-shadow: 0 0 12px var(--gold); }
+#musicBtn { position: fixed; left: 2vw; bottom: 5vh; z-index: 5; font-size: clamp(13px, 1.2vw, 20px); padding: 8px 16px; }
+
+/* Audio / video questions */
+.media { width: min(60vw, 900px); height: 26vh; margin: 0 0 1.5vh; position: relative; border-radius: 18px; overflow: hidden; background: rgba(0,0,0,.45); border: 4px solid var(--gold); display: flex; align-items: center; justify-content: center; animation: zoomBounce .8s var(--bounce) both; }
+.media #mediaYt, .media #mediaYt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.media #mediaYt { filter: blur(30px) brightness(.55); transform: scale(1.2); transition: filter 1.2s, transform 1.2s; }
+.media.revealed #mediaYt { filter: none; transform: none; }
+.media .listen { position: relative; z-index: 2; font-size: 6vh; font-weight: 900; text-shadow: 0 4px 0 rgba(0,0,0,.45); animation: pulse 1.2s ease-in-out infinite; }
+.media.revealed .listen { display: none; }
+.eq { display: none; position: absolute; bottom: 1.5vh; left: 0; right: 0; justify-content: center; align-items: flex-end; gap: 1vw; height: 11vh; }
+.media.audio .eq { display: flex; }
+.eq span { width: 1.6vw; height: 30%; background: var(--gold); border-radius: 6px; animation: eqBar .9s ease-in-out infinite; }
+@keyframes eqBar { 0%, 100% { height: 15%; } 50% { height: 100%; } }
+#question.has-media .timer { position: absolute; top: 25vh; right: 6vw; width: 11vh; height: 11vh; font-size: 5vh; }
+#question.has-media .q-text { margin: 1.5vh 0; }

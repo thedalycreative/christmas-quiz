@@ -12,6 +12,12 @@ A Kahoot-style Christmas quiz for the TV. The TV shows a Christmas video, then a
 
 TV remote / keyboard: the main button is always focused, so **Enter** moves the game along.
 
+## Auto-play and music
+
+- After an answer is revealed the TV moves on by itself: 5 s to the leaderboard, 6 s to the next question, 20 s on podiums. A bar along the top shows the countdown, and the button on screen skips ahead. Timings are in `config.js`.
+- Public-domain Christmas carols play in the lobby, leaderboards and podiums, and quietly during questions. Turn them off with **🎵 Music on** (bottom left).
+- Question 11 of every quiz is a listening question played on the TV: "What's this song called?" (Easy, Medium) or "Who sings this?" (Hard, Extra-Hard). See `CREDITS.md`.
+
 ## Editing questions
 
 Questions live in `questions.js` – four lists of 15, one per quiz. Each quiz has its own scores, and players join again for each quiz. `c` is the position of the correct answer, counting from 0.
