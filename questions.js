@@ -190,14 +190,14 @@ window.QUESTIONS = [
   "c": 1
  },
  {
-  "q": "In Elf, which of these is NOT one of Buddy's four main food groups?",
+  "q": "Which country is Christmas crooner Michael Bublé from?",
   "a": [
-   "Candy",
-   "Candy canes",
-   "Syrup",
-   "Pizza"
+   "USA",
+   "Canada",
+   "England",
+   "Ireland"
   ],
-  "c": 3
+  "c": 1
  },
  {
   "q": "Which of these is NOT one of Santa's reindeer?",
@@ -260,24 +260,24 @@ window.QUESTIONS = [
   "c": 2
  },
  {
-  "q": "Which animals might pull an Aussie Santa's sleigh instead of reindeer?",
+  "q": "In Love Actually, what job does Hugh Grant's character have?",
   "a": [
-   "Koalas",
-   "Emus",
-   "Kangaroos",
-   "Wombats"
-  ],
-  "c": 2
- },
- {
-  "q": "Joke time! Why is Santa so good at karate?",
-  "a": [
-   "He has a black belt",
-   "He trains with elves",
-   "He's got sleigh skills",
-   "He kicks chimneys"
+   "Prime Minister",
+   "Teacher",
+   "Rock star",
+   "Butler"
   ],
   "c": 0
+ },
+ {
+  "q": "Science fact! In winter, reindeer eyes change colour from gold to what?",
+  "a": [
+   "Red",
+   "Green",
+   "Blue",
+   "Silver"
+  ],
+  "c": 2
  },
  {
   "q": "Redhead fun fact! Roughly what share of people worldwide have red hair?",
@@ -300,14 +300,14 @@ window.QUESTIONS = [
   "c": 1
  },
  {
-  "q": "What do Aussies call the footwear essential for a hot Christmas Day?",
+  "q": "Who sings 'All I Want for Christmas Is You'?",
   "a": [
-   "Flip-flops",
-   "Thongs",
-   "Sandals",
-   "Slides"
+   "Taylor Swift",
+   "Michael Bublé",
+   "Ariana Grande",
+   "Mariah Carey"
   ],
-  "c": 1
+  "c": 3
  },
  {
   "q": "Which department does Serika work for?",
